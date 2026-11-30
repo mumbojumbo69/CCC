@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f5fbf">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Chemical label scanner</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1d2330;--muted:#5b6475;--line:#d9dde5;--accent:#1f5fbf;--ok:#1d7a3e;--warn:#b35c00;--bad:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181e;--card:#1e232c;--text:#e8ecf2;--muted:#9aa3b2;--line:#303846;--accent:#7aa7ff;--ok:#5fd08a;--warn:#f0b35a;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15181e;--card:#1e232c;--text:#e8ecf2;--muted:#9aa3b2;--line:#303846;--accent:#7aa7ff;--ok:#5fd08a;--warn:#f0b35a;--bad:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 6px}
+h2{font-size:18px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+button{font:inherit;border:0;border-radius:12px;padding:14px 16px;min-height:48px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer;width:100%}
+button.secondary{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+button.danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+button:disabled{opacity:.45;cursor:default}
+input[type=text]{font:inherit;width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);min-height:46px}
+label{display:block;font-size:14px;color:var(--muted);margin:12px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 8px;min-height:8px}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 12px;font-size:14px;display:inline-flex;gap:6px;align-items:center}
+.chip button{width:auto;min-height:28px;padding:0 8px;background:transparent;color:var(--bad);font-size:18px;line-height:1}
+.chip.bad{border-color:var(--bad);color:var(--bad)}
+.row{display:flex;gap:10px;align-items:stretch}
+.row>*{flex:1}
+.stack{display:flex;flex-direction:column;gap:10px}
+.muted{color:var(--muted);font-size:14px}
+.status{margin:8px 0 0;font-size:14px}
+.msg{padding:10px 12px;border-radius:10px;background:var(--bg);font-size:14px;margin:12px 0 0}
+.msg.err{color:var(--bad)}
+.progress-row{display:flex;gap:10px;align-items:center;margin-top:12px}
+.progress-row .msg{margin:0;flex:1}
+.progress-row button{width:auto;flex:0 0 auto;min-height:40px;padding:8px 14px}
+details.raw-ocr{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:13px}
+details.raw-ocr summary{cursor:pointer;color:var(--muted);font-weight:600}
+details.raw-ocr pre{margin:8px 0 0;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;max-height:140px;overflow:auto}
+.item{border-top:1px solid var(--line);padding:12px 0}
+.item:first-child{border-top:0;padding-top:0}
+.item .name{font-weight:600}
+.item .meta{font-size:14px;color:var(--muted);margin-top:2px}
+.item button{width:auto;margin-top:8px;padding:8px 12px;min-height:40px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Chemical label scanner</h1>
+  <p class="muted">Photograph a label, check the codes it reads, then save. When you're done, copy the list into your Chemical_List sheet.</p>
+
+  <section class="card">
+    <div class="stack">
+      <div class="row">
+        <button id="scanBtn" type="button">Photograph label</button>
+        <button id="galleryBtn" type="button" class="secondary">Choose photo</button>
+      </div>
+      <button id="manualBtn" type="button" class="secondary">Enter manually</button>
+    </div>
+    <input id="photo" type="file" accept="image/*" capture="environment" class="hidden">
+    <input id="gallery" type="file" accept="image/*" class="hidden">
+    <div id="progressRow" class="progress-row hidden">
+      <div id="scanProgress" class="msg" role="status"></div>
+      <button id="cancelScanBtn" type="button" class="danger">Cancel</button>
+    </div>
+    <div id="scanMsg" class="msg hidden" role="status"></div>
+  </section>
+
+  <section id="draftBox" class="card hidden">
+    <h2>Check and save</h2>
+    <label for="dName">Chemical name / identifier</label>
+    <input id="dName" type="text" autocomplete="off" placeholder="e.g. Acetone">
+    <label>Hazard codes</label>
+    <div id="dChips" class="chips"></div>
+    <div class="row">
+      <input id="dCode" type="text" placeholder="Add a code, e.g. H225 or Flammable" autocomplete="off" autocapitalize="characters">
+      <button id="dAdd" class="secondary" type="button" style="flex:0 0 auto;width:auto">Add</button>
+    </div>
+    <p id="dClass" class="status"></p>
+    <details id="ocrRawBox" class="raw-ocr hidden">
+      <summary>Raw OCR text (for reference)</summary>
+      <pre id="ocrRawText"></pre>
+    </details>
+    <div id="dMsg" class="msg hidden"></div>
+    <div class="row" style="margin-top:14px">
+      <button id="dSave" type="button">Save to list</button>
+      <button id="dCancel" type="button" class="secondary">Discard</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Saved chemicals (<span id="count">0</span>)</h2>
+    <div id="items"></div>
+    <p id="empty" class="muted">Nothing saved yet.</p>
+    <div class="row" style="margin-top:14px">
+      <button id="copyBtn" type="button" class="secondary" disabled>Copy for Excel</button>
+      <button id="csvBtn" type="button" class="secondary" disabled>Download CSV</button>
+    </div>
+    <div id="listMsg" class="msg hidden" role="status"></div>
+    <button id="clearBtn" type="button" class="secondary" style="margin-top:12px;color:var(--bad);border-color:var(--bad)">Clear list</button>
+  </section>
+
+  <p class="muted">Check every code against the physical label before saving. This helps with data entry; it does not replace the label or the safety data sheet.</p>
+</main>
+
+<script src="./vendor/tesseract/tesseract.min.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
