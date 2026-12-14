@@ -24,6 +24,8 @@
   let ocrWorker = null;
   let activeScanId = 0;
   let isScanning = false;
+  let currentPdf = null;
+  let currentPdfSection = null;
 
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
@@ -398,6 +400,151 @@
     }
   }
 
+
+  // PDF text extraction is separate from image OCR: scanned/image-only PDFs are intentionally unsupported.
+  function normalizePdfLines(items) {
+    const lines = [];
+    let currentY = null, current = '';
+    for (const item of items) {
+      if (!item.str) continue;
+      const y = item.transform ? Math.round(item.transform[5]) : 0;
+      if (currentY !== null && Math.abs(y - currentY) > 3) {
+        if (current.trim()) lines.push(current.trim());
+        current = '';
+      }
+      currentY = y;
+      current += (current && !current.endsWith(' ') ? ' ' : '') + item.str;
+    }
+    if (current.trim()) lines.push(current.trim());
+    return lines.join('\n');
+  }
+
+  function isSectionHeading(line, number) {
+    const t = String(line || '').trim();
+    const n = String(number);
+    const re = new RegExp('^(?:SECTION\\s+)?' + n + '\\s*[.):-]?\\s*(?:[A-Z][A-Z /,&()\\-]{2,})?$', 'i');
+    return re.test(t) || new RegExp('^' + n + '\\s*[.):-]\\s*(?:HAZARD IDENTIFICATION|COMPOSITION|FIRST[- ]AID)', 'i').test(t);
+  }
+
+  function section2Start(text) {
+    const lines = text.split(/\r?\n/);
+    return lines.findIndex(line => /^(?:SECTION\s+)?2\s*[.):-]?\s*HAZARD\s+IDENTIFICATION\b/i.test(line.trim()) || /^2\s*[.):-]\s*HAZARD\s+IDENTIFICATION\b/i.test(line.trim()));
+  }
+
+  function section3Start(text) {
+    const lines = text.split(/\r?\n/);
+    return lines.findIndex(line => /^(?:SECTION\s+)?3\s*[.):-]?\s*(?:COMPOSITION|INFORMATION ON INGREDIENTS)\b/i.test(line.trim()) || /^3\s*[.):-]\s*[A-Z]/.test(line.trim()));
+  }
+
+  function hCodesOnly(text) {
+    const matches = String(text || '').match(/\bH\s?\d{3}[A-Za-z]{0,3}\b/gi) || [];
+    const out = [];
+    for (const m of matches) {
+      const code = m.replace(/\s+/g, '').toUpperCase();
+      const canonical = hazardData.hCodes[code] ? hazardData.hCodes[code].code : code;
+      if (!out.includes(canonical)) out.push(canonical);
+    }
+    return out;
+  }
+
+  function showPdfSection(text, pages, manual) {
+    currentPdfSection = { text, pages, manual };
+    const codes = hCodesOnly(text);
+    $('pdfPages').textContent = 'Source pages: ' + pages + (manual ? ' (selected manually)' : ' (detected automatically)');
+    $('pdfCodes').replaceChildren(...codes.map(c => el('span', { class: 'chip' }, c)));
+    $('pdfText').value = text;
+    $('pdfReview').classList.remove('hidden');
+    setMsg($('pdfStatus'), codes.length ? `Found ${codes.length} unique H-code(s). Check the text and codes before using them.` : 'Section text extracted, but no H-codes were found. Check the extracted text and enter codes manually if needed.');
+  }
+
+  async function extractPdfPages(pdf, start, end) {
+    const chunks = [];
+    for (let pageNo = start; pageNo <= end; pageNo++) {
+      const page = await pdf.getPage(pageNo);
+      const content = await page.getTextContent();
+      chunks.push({ pageNo, text: normalizePdfLines(content.items) });
+    }
+    return chunks;
+  }
+
+  async function handlePdf(file) {
+    if (!file) return;
+    $('pdfReview').classList.add('hidden');
+    $('pdfManual').classList.add('hidden');
+    currentPdf = null;
+    setMsg($('pdfStatus'), 'Opening PDF and reading selectable text…');
+    try {
+      await loadHazardData();
+      if (!window.pdfjsLib) throw new Error('PDF reader library did not load. Connect to the internet, refresh once, and try again.');
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      const bytes = await file.arrayBuffer();
+      const pdf = await window.pdfjsLib.getDocument({ data: bytes }).promise;
+      currentPdf = pdf;
+      const pages = await extractPdfPages(pdf, 1, pdf.numPages);
+      const allText = pages.map(x => x.text).join('\n');
+      if (allText.replace(/\s/g, '').length < 20) {
+        throw new Error('No selectable text was found. This appears to be a scanned/image-only PDF, which this PDF feature does not support.');
+      }
+      const startIndex = section2Start(allText);
+      if (startIndex < 0) {
+        $('pdfStart').value = 1;
+        $('pdfEnd').value = pdf.numPages;
+        $('pdfStart').max = pdf.numPages;
+        $('pdfEnd').max = pdf.numPages;
+        $('pdfManual').classList.remove('hidden');
+        setMsg($('pdfStatus'), `Could not confidently detect Section 2 in this ${pdf.numPages}-page PDF. Select the page range manually.`);
+        return;
+      }
+      let startPageIndex = 0, charCount = 0;
+      for (let i = 0; i < pages.length; i++) {
+        if (startIndex < charCount + pages[i].text.length + 1) { startPageIndex = i; break; }
+        charCount += pages[i].text.length + 1;
+      }
+      const fromStart = allText.slice(startIndex);
+      const endIndex = section3Start(fromStart);
+      const sectionText = (endIndex >= 0 ? fromStart.slice(0, endIndex) : fromStart).trim();
+      const pageList = pages.filter(p => {
+        const globalStart = allText.indexOf(p.text);
+        const globalEnd = globalStart + p.text.length;
+        return globalEnd >= startIndex && (endIndex < 0 || globalStart <= startIndex + endIndex);
+      }).map(p => p.pageNo);
+      showPdfSection(sectionText, pageList.length ? pageList.join(', ') : String(startPageIndex + 1), false);
+      if (endIndex < 0) setMsg($('pdfStatus'), 'Section 2 was found, but a clear Section 3 heading was not detected. Review the extracted text carefully; it may include following content.');
+    } catch (err) {
+      console.error(err);
+      setMsg($('pdfStatus'), err.message || 'Could not read this PDF. Make sure it is a valid digital PDF.');
+    }
+  }
+
+  $('pdfFile').addEventListener('change', e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    handlePdf(f);
+  });
+
+  $('pdfManualExtract').addEventListener('click', async () => {
+    if (!currentPdf) return;
+    const start = Number($('pdfStart').value), end = Number($('pdfEnd').value);
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end < start || end > currentPdf.numPages) {
+      setMsg($('pdfStatus'), `Enter a valid page range from 1 to ${currentPdf.numPages}.`, true);
+      return;
+    }
+    try {
+      const pages = await extractPdfPages(currentPdf, start, end);
+      showPdfSection(pages.map(p => p.text).join('\n\n'), pages.map(p => p.pageNo).join(', '), true);
+    } catch (err) { setMsg($('pdfStatus'), 'Could not extract the selected pages.', true); }
+  });
+
+  $('pdfUseCodes').addEventListener('click', async () => {
+    if (!currentPdfSection) return;
+    const codes = hCodesOnly(currentPdfSection.text);
+    draft = { name: '', codes, rawText: currentPdfSection.text, fromOcr: false };
+    setMsg($('scanMsg'), 'Enter the chemical/SDS name, verify the extracted H-codes and save.');
+    renderDraft();
+    $('draftBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+
   $('scanBtn').addEventListener('click', () => $('photo').click());
   $('galleryBtn').addEventListener('click', () => $('gallery').click());
 
@@ -413,6 +560,16 @@
     setScanningUI(false);
     setMsg($('scanMsg'), 'Scan cancelled.');
     await terminateWorker();
+  });
+
+
+  // Desktop browsers can paste a screenshot directly; file upload remains the fallback on mobile.
+  window.addEventListener('paste', event => {
+    const items = Array.from(event.clipboardData && event.clipboardData.items || []);
+    const imageItem = items.find(item => item.type && item.type.startsWith('image/'));
+    if (!imageItem) return;
+    const file = imageItem.getAsFile();
+    if (file) handlePhotoFile(file);
   });
 
   $('photo').addEventListener('change', e => {

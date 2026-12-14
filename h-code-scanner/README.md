@@ -1,9 +1,11 @@
 # Chemical Label H-Code Scanner (Offline PWA)
 
-A lightweight, fully offline mobile web app that photographs a chemical label, reads GHS hazard statement codes (H-codes) on-device using Tesseract.js, lets you review and edit the detected codes, and exports the list for pasting into the `Chemical_List` sheet of your Excel workbook.
+A lightweight mobile web app that photographs chemical labels, reads GHS hazard statement codes (H-codes) on-device using Tesseract.js, imports digital SDS PDFs to extract Section 2 text and H-codes, lets you review and edit detected codes, and exports the list for pasting into the `Chemical_List` sheet of your Excel workbook.
 
 - **100% on-device**: No external APIs, no CDNs, no analytics, and no data leaves the phone.
-- **Offline-ready**: Installs as a Progressive Web App (PWA) and caches the app shell, Tesseract.js engine, and English language data (`tessdata_fast` `eng.traineddata.gz`) for airplane-mode use.
+- **Photo OCR offline-ready**: The app shell, Tesseract.js engine, and English language data are cached for offline photo scanning.
+- **PDF import**: Uses PDF.js 3.11.174 from cdnjs to read selectable text in digital PDFs. This version currently requires an internet connection to load the PDF.js library and worker; PDF import is therefore not guaranteed offline. Scanned/image-only PDFs are not supported.
+- **Section 2 workflow**: Attempts to find Section 2 (Hazard Identification) and stop before Section 3. If detection fails, select the relevant page range manually. Always verify the extracted text and H-codes against the original SDS.
 
 ## Project Structure
 

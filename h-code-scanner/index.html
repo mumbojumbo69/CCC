@@ -24,6 +24,9 @@ button{font:inherit;border:0;border-radius:12px;padding:14px 16px;min-height:48p
 button.secondary{background:transparent;color:var(--accent);border:1px solid var(--accent)}
 button.danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
 button:disabled{opacity:.45;cursor:default}
+textarea{font:inherit;width:100%;min-height:150px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);resize:vertical}
+input[type=number],input[type=file]{font:inherit;max-width:100%;color:var(--text)}
+.paste-hint{border:1px dashed var(--line);border-radius:10px;padding:10px;text-align:center;color:var(--muted);font-size:14px}
 input[type=text]{font:inherit;width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);min-height:46px}
 label{display:block;font-size:14px;color:var(--muted);margin:12px 0 4px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 8px;min-height:8px}
@@ -73,6 +76,30 @@ details.raw-ocr pre{margin:8px 0 0;white-space:pre-wrap;word-break:break-word;fo
     <div id="scanMsg" class="msg hidden" role="status"></div>
   </section>
 
+  <section class="card" id="pdfCard">
+    <h2>Import digital SDS PDF</h2>
+    <p class="muted">Select a text-based PDF (where you can highlight and copy text). Scanned/image-only PDFs are not supported here. On a computer, you can also paste a screenshot with Ctrl+V / Cmd+V in the photo-scanning area.</p>
+    <label for="pdfFile">Choose SDS PDF</label>
+    <input id="pdfFile" type="file" accept="application/pdf,.pdf">
+    <div id="pdfStatus" class="msg hidden" role="status"></div>
+    <div id="pdfManual" class="hidden">
+      <p class="muted">Section 2 could not be located automatically. Enter the page range containing “Hazard Identification”.</p>
+      <div class="row">
+        <div><label for="pdfStart">First page</label><input id="pdfStart" type="number" min="1" step="1" value="1"></div>
+        <div><label for="pdfEnd">Last page</label><input id="pdfEnd" type="number" min="1" step="1" value="1"></div>
+      </div>
+      <button id="pdfManualExtract" type="button" class="secondary" style="margin-top:10px">Extract selected pages</button>
+    </div>
+    <div id="pdfReview" class="hidden">
+      <p class="muted" id="pdfPages"></p>
+      <label>H-codes found in Section 2</label>
+      <div id="pdfCodes" class="chips"></div>
+      <label for="pdfText">Extracted Section 2 text (verify against the PDF)</label>
+      <textarea id="pdfText" readonly></textarea>
+      <button id="pdfUseCodes" type="button" style="margin-top:10px">Review detected H-codes</button>
+    </div>
+  </section>
+
   <section id="draftBox" class="card hidden">
     <h2>Check and save</h2>
     <label for="dName">Chemical name / identifier</label>
@@ -111,6 +138,7 @@ details.raw-ocr pre{margin:8px 0 0;white-space:pre-wrap;word-break:break-word;fo
 </main>
 
 <script src="./vendor/tesseract/tesseract.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" referrerpolicy="no-referrer"></script>
 <script src="./app.js"></script>
 </body>
 </html>
