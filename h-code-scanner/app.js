@@ -26,6 +26,8 @@
   let isScanning = false;
   let currentPdf = null;
   let currentPdfSection = null;
+  let pdfPhraseData = [];
+  let pdfPhraseDataReady = null;
 
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
@@ -59,55 +61,6 @@
         });
     }
     return hazardDataReady;
-  }
-
-
-  // Offline H-Code Finder reference based on the user's supplied list.
-  let hcodeReference = [];
-  let hcodeReferenceReady = null;
-
-  function loadHCodeReference() {
-    if (!hcodeReferenceReady) {
-      hcodeReferenceReady = fetch('./src/hcode-reference.json')
-        .then(r => { if (!r.ok) throw new Error('Could not load H-code reference'); return r.json(); })
-        .then(data => { hcodeReference = Array.isArray(data.hazards) ? data.hazards : []; return hcodeReference; });
-    }
-    return hcodeReferenceReady;
-  }
-
-  function normalizeSearchText(value) {
-    return String(value || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
-  }
-
-  function renderHCodeResults(query) {
-    const target = $('hcodeResults');
-    if (!target) return;
-    const q = normalizeSearchText(query);
-    if (!q) {
-      target.replaceChildren(el('p', { class: 'muted' }, 'Enter a keyword or phrase to search the reference.'));
-      return;
-    }
-    const terms = q.split(' ').filter(Boolean);
-    const matches = hcodeReference.filter(item => {
-      const searchable = normalizeSearchText(item.code + ' ' + item.statement + ' ' + item.group);
-      return searchable.includes(q) || terms.every(term => searchable.includes(term));
-    });
-    target.replaceChildren();
-    if (!matches.length) {
-      target.append(el('p', { class: 'muted' }, 'No matching H-code found. Try a broader keyword or another phrase.'));
-      return;
-    }
-    target.append(el('p', { class: 'muted' }, `${matches.length} matching H-code${matches.length === 1 ? '' : 's'}.`));
-    for (const item of matches) {
-      target.append(el('div', { class: 'item' },
-        el('div', { class: 'name' }, item.code + ' · ' + item.group),
-        el('div', { class: 'meta' }, item.statement),
-        el('button', { type: 'button', class: 'secondary', on: { click: async () => {
-          try { await navigator.clipboard.writeText(item.code); setMsg($('listMsg'), item.code + ' copied.'); }
-          catch (e) { setMsg($('listMsg'), 'Copy unavailable. Select and copy ' + item.code + '.', true); }
-        }}}, 'Copy code')
-      ));
-    }
   }
 
   function normalizeClassKey(s) {
@@ -496,14 +449,71 @@
     return out;
   }
 
+  // Match hazard-statement phrases inside extracted SDS Section 2 text.
+  // This is a local reference lookup, not AI inference; environmental hazards are excluded.
+  function loadPdfPhraseData() {
+    if (!pdfPhraseDataReady) {
+      pdfPhraseDataReady = fetch('./src/pdf-hazard-phrases.json')
+        .then(r => { if (!r.ok) throw new Error('Could not load the PDF hazard phrase reference.'); return r.json(); })
+        .then(data => { pdfPhraseData = Array.isArray(data.hazards) ? data.hazards : []; return pdfPhraseData; });
+    }
+    return pdfPhraseDataReady;
+  }
+
+  function normalizeHazardPhrase(value) {
+    return String(value || '').toLowerCase()
+      .replace(/[’']/g, '')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim().replace(/\s+/g, ' ');
+  }
+
+  function findPhraseMatches(text) {
+    const source = normalizeHazardPhrase(text);
+    const matches = [];
+    for (const item of pdfPhraseData) {
+      const phrases = [item.statement, ...(item.aliases || [])];
+      const foundPhrase = phrases.find(phrase => {
+        const normalized = normalizeHazardPhrase(phrase);
+        return normalized.length >= 8 && (` ${source} `).includes(` ${normalized} `);
+      });
+      if (foundPhrase) matches.push({ code: item.code, statement: item.statement, matchedPhrase: foundPhrase, group: item.group });
+    }
+    return matches;
+  }
+
+  function renderPdfPhraseMatches(matches) {
+    const target = $('pdfPhraseMatches');
+    if (!target) return;
+    target.replaceChildren();
+    if (!matches.length) {
+      target.append(el('p', { class: 'muted' }, 'No matching hazard phrases from the built-in physical/health reference were found. Review the extracted text; wording differences may prevent a match.'));
+      return;
+    }
+    for (const match of matches) {
+      target.append(el('div', { class: 'phrase-match' },
+        el('div', {}, el('strong', {}, match.code), ' · ' + match.group),
+        el('div', { class: 'meta' }, 'Matched PDF wording: “' + match.matchedPhrase + '”'),
+        el('div', { class: 'meta' }, 'Reference: ' + match.statement)
+      ));
+    }
+  }
+
+  function allPdfDetectedCodes(text) {
+    const explicit = hCodesOnly(text);
+    const phraseCodes = findPhraseMatches(text).map(x => x.code);
+    return [...new Set([...explicit, ...phraseCodes])];
+  }
+
   function showPdfSection(text, pages, manual) {
     currentPdfSection = { text, pages, manual };
-    const codes = hCodesOnly(text);
+    const phraseMatches = findPhraseMatches(text);
+    const codes = allPdfDetectedCodes(text);
     $('pdfPages').textContent = 'Source pages: ' + pages + (manual ? ' (selected manually)' : ' (detected automatically)');
     $('pdfCodes').replaceChildren(...codes.map(c => el('span', { class: 'chip' }, c)));
+    renderPdfPhraseMatches(phraseMatches);
     $('pdfText').value = text;
     $('pdfReview').classList.remove('hidden');
-    setMsg($('pdfStatus'), codes.length ? `Found ${codes.length} unique H-code(s). Check the text and codes before using them.` : 'Section text extracted, but no H-codes were found. Check the extracted text and enter codes manually if needed.');
+    setMsg($('pdfStatus'), `Found ${codes.length} unique H-code(s): ${phraseMatches.length} matched from hazard phrases and ${hCodesOnly(text).length} read directly as codes. Verify every result against the PDF.`);
   }
 
   async function extractPdfPages(pdf, start, end) {
@@ -524,6 +534,7 @@
     setMsg($('pdfStatus'), 'Opening PDF and reading selectable text…');
     try {
       await loadHazardData();
+      await loadPdfPhraseData();
       if (!window.pdfjsLib) throw new Error('PDF reader library did not load. Connect to the internet, refresh once, and try again.');
       window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
       const bytes = await file.arrayBuffer();
@@ -586,7 +597,7 @@
 
   $('pdfUseCodes').addEventListener('click', async () => {
     if (!currentPdfSection) return;
-    const codes = hCodesOnly(currentPdfSection.text);
+    const codes = allPdfDetectedCodes(currentPdfSection.text);
     draft = { name: '', codes, rawText: currentPdfSection.text, fromOcr: false };
     setMsg($('scanMsg'), 'Enter the chemical/SDS name, verify the extracted H-codes and save.');
     renderDraft();
@@ -714,12 +725,6 @@
       setMsg($('listMsg'), 'List cleared.');
     }
   });
-
-  const hcodeSearch = $('hcodeSearch');
-  if (hcodeSearch) {
-    loadHCodeReference().catch(() => { $('hcodeResults').textContent = 'Could not load the H-code reference. Refresh the app and try again.'; });
-    hcodeSearch.addEventListener('input', e => renderHCodeResults(e.target.value));
-  }
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'h-code-scanner-v2';
+const CACHE_NAME = 'h-code-scanner-v3';
 
 const ASSETS = [
   './',
@@ -6,7 +6,7 @@ const ASSETS = [
   './app.js',
   './manifest.webmanifest',
   './src/hazard-data.json',
-  './src/hcode-reference.json',
+  './src/pdf-hazard-phrases.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './vendor/tesseract/tesseract.min.js',

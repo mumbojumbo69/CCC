@@ -77,5 +77,5 @@ python tests/run_acceptance_tests.py
 ```
 
 
-## H-Code Finder
-The H-Code Finder searches `src/hcode-reference.json`, using the physical and health hazard statements supplied for this project. Environmental hazards are excluded. It matches the supplied wording and partial keywords; it does not determine which hazards apply to a chemical. Always verify against the chemical SDS and label.
+## SDS PDF phrase-to-H-code matching
+When a digital SDS PDF is uploaded, the app extracts Section 2 and searches its text for hazard statements in `src/pdf-hazard-phrases.json`. Matching physical and health hazard phrases are mapped to their H-codes and shown for review. Environmental hazards are excluded. The match is a reference aid only: always verify the result against the source SDS. Scanned/image-only PDFs are not supported by the PDF text extractor.

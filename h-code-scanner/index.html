@@ -46,6 +46,8 @@ label{display:block;font-size:14px;color:var(--muted);margin:12px 0 4px}
 details.raw-ocr{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:13px}
 details.raw-ocr summary{cursor:pointer;color:var(--muted);font-weight:600}
 details.raw-ocr pre{margin:8px 0 0;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;max-height:140px;overflow:auto}
+.phrase-match{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+.phrase-match strong{color:var(--accent)}
 .item{border-top:1px solid var(--line);padding:12px 0}
 .item:first-child{border-top:0;padding-top:0}
 .item .name{font-weight:600}
@@ -92,20 +94,13 @@ details.raw-ocr pre{margin:8px 0 0;white-space:pre-wrap;word-break:break-word;fo
     </div>
     <div id="pdfReview" class="hidden">
       <p class="muted" id="pdfPages"></p>
-      <label>H-codes found in Section 2</label>
+      <label>H-codes identified from hazard phrases in Section 2</label>
       <div id="pdfCodes" class="chips"></div>
+      <div id="pdfPhraseMatches" class="stack" aria-live="polite"></div>
       <label for="pdfText">Extracted Section 2 text (verify against the PDF)</label>
       <textarea id="pdfText" readonly></textarea>
       <button id="pdfUseCodes" type="button" style="margin-top:10px">Review detected H-codes</button>
     </div>
-  </section>
-
-  <section class="card" id="hcodeFinder">
-    <h2>H-Code Finder</h2>
-    <p class="muted">Search a hazard keyword or phrase to find matching H-codes. Environmental hazards are not included.</p>
-    <label for="hcodeSearch">Keyword, phrase or H-code</label>
-    <input id="hcodeSearch" type="text" placeholder="e.g. swallowed, flammable, eye damage, H350" autocomplete="off">
-    <div id="hcodeResults" aria-live="polite"><p class="muted">Enter a keyword or phrase to search the reference.</p></div>
   </section>
 
   <section id="draftBox" class="card hidden">
