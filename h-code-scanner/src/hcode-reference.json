@@ -1,0 +1,335 @@
+{
+  "source_note": "User-supplied physical and health hazard statements. Environmental hazards excluded.",
+  "hazards": [
+    {
+      "code": "H200",
+      "group": "Physical Hazards",
+      "statement": "Unstable explosive material"
+    },
+    {
+      "code": "H201",
+      "group": "Physical Hazards",
+      "statement": "Explosive posing a mass explosion risk"
+    },
+    {
+      "code": "H202",
+      "group": "Physical Hazards",
+      "statement": "Explosive posing a severe projection risk"
+    },
+    {
+      "code": "H203",
+      "group": "Physical Hazards",
+      "statement": "Explosive posing a fire, blast, or projection risk"
+    },
+    {
+      "code": "H204",
+      "group": "Physical Hazards",
+      "statement": "Risk of fire or projection"
+    },
+    {
+      "code": "H205",
+      "group": "Physical Hazards",
+      "statement": "Potential for mass explosion when exposed to fire"
+    },
+    {
+      "code": "H220",
+      "group": "Physical Hazards",
+      "statement": "Gas that is extremely flammable"
+    },
+    {
+      "code": "H221",
+      "group": "Physical Hazards",
+      "statement": "Gas that is flammable"
+    },
+    {
+      "code": "H222",
+      "group": "Physical Hazards",
+      "statement": "Aerosol that is extremely flammable"
+    },
+    {
+      "code": "H223",
+      "group": "Physical Hazards",
+      "statement": "Aerosol that is flammable"
+    },
+    {
+      "code": "H224",
+      "group": "Physical Hazards",
+      "statement": "Liquid and vapour that are extremely flammable"
+    },
+    {
+      "code": "H225",
+      "group": "Physical Hazards",
+      "statement": "Liquid and vapour that are highly flammable"
+    },
+    {
+      "code": "H226",
+      "group": "Physical Hazards",
+      "statement": "Liquid and vapour that are flammable"
+    },
+    {
+      "code": "H228",
+      "group": "Physical Hazards",
+      "statement": "Solid that is flammable"
+    },
+    {
+      "code": "H240",
+      "group": "Physical Hazards",
+      "statement": "Explosion risk when heated"
+    },
+    {
+      "code": "H241",
+      "group": "Physical Hazards",
+      "statement": "Fire or explosion risk when heated"
+    },
+    {
+      "code": "H242",
+      "group": "Physical Hazards",
+      "statement": "Fire risk when heated"
+    },
+    {
+      "code": "H250",
+      "group": "Physical Hazards",
+      "statement": "Ignites spontaneously upon contact with air"
+    },
+    {
+      "code": "H251",
+      "group": "Physical Hazards",
+      "statement": "Self-heating substance that could catch fire"
+    },
+    {
+      "code": "H252",
+      "group": "Physical Hazards",
+      "statement": "Self-heating in bulk quantities; could catch fire"
+    },
+    {
+      "code": "H260",
+      "group": "Physical Hazards",
+      "statement": "Emits flammable gases upon water contact that could ignite spontaneously"
+    },
+    {
+      "code": "H261",
+      "group": "Physical Hazards",
+      "statement": "Emits flammable gases upon water contact"
+    },
+    {
+      "code": "H270",
+      "group": "Physical Hazards",
+      "statement": "Oxidizer capable of causing or intensifying a fire"
+    },
+    {
+      "code": "H271",
+      "group": "Physical Hazards",
+      "statement": "Strong oxidizer capable of causing a fire or explosion"
+    },
+    {
+      "code": "H272",
+      "group": "Physical Hazards",
+      "statement": "Oxidizer capable of intensifying a fire"
+    },
+    {
+      "code": "H280",
+      "group": "Physical Hazards",
+      "statement": "Holds gas under pressure; explosion risk when heated"
+    },
+    {
+      "code": "H281",
+      "group": "Physical Hazards",
+      "statement": "Holds refrigerated gas; risk of cryogenic burns or injury"
+    },
+    {
+      "code": "H290",
+      "group": "Physical Hazards",
+      "statement": "Potential to corrode metals"
+    },
+    {
+      "code": "H300",
+      "group": "Health Hazards",
+      "statement": "Deadly if ingested"
+    },
+    {
+      "code": "H301",
+      "group": "Health Hazards",
+      "statement": "Poisonous if ingested"
+    },
+    {
+      "code": "H302",
+      "group": "Health Hazards",
+      "statement": "Harmful if ingested"
+    },
+    {
+      "code": "H304",
+      "group": "Health Hazards",
+      "statement": "Potentially deadly if ingested and enters the airways"
+    },
+    {
+      "code": "H310",
+      "group": "Health Hazards",
+      "statement": "Deadly upon skin contact"
+    },
+    {
+      "code": "H311",
+      "group": "Health Hazards",
+      "statement": "Poisonous upon skin contact"
+    },
+    {
+      "code": "H312",
+      "group": "Health Hazards",
+      "statement": "Harmful upon skin contact"
+    },
+    {
+      "code": "H314",
+      "group": "Health Hazards",
+      "statement": "Leads to severe skin burns and eye damage"
+    },
+    {
+      "code": "H315",
+      "group": "Health Hazards",
+      "statement": "Leads to skin irritation"
+    },
+    {
+      "code": "H317",
+      "group": "Health Hazards",
+      "statement": "Potential to trigger an allergic skin reaction"
+    },
+    {
+      "code": "H318",
+      "group": "Health Hazards",
+      "statement": "Leads to serious eye damage"
+    },
+    {
+      "code": "H319",
+      "group": "Health Hazards",
+      "statement": "Leads to serious eye irritation"
+    },
+    {
+      "code": "H330",
+      "group": "Health Hazards",
+      "statement": "Deadly if breathed in"
+    },
+    {
+      "code": "H331",
+      "group": "Health Hazards",
+      "statement": "Poisonous if breathed in"
+    },
+    {
+      "code": "H332",
+      "group": "Health Hazards",
+      "statement": "Harmful if breathed in"
+    },
+    {
+      "code": "H334",
+      "group": "Health Hazards",
+      "statement": "Potential to trigger allergy or asthma symptoms or breathing difficulties if breathed in"
+    },
+    {
+      "code": "H335",
+      "group": "Health Hazards",
+      "statement": "Potential to cause respiratory irritation"
+    },
+    {
+      "code": "H336",
+      "group": "Health Hazards",
+      "statement": "Potential to cause drowsiness or dizziness"
+    },
+    {
+      "code": "H340",
+      "group": "Health Hazards",
+      "statement": "Capable of causing genetic defects (specify exposure route if conclusively shown no other routes apply)"
+    },
+    {
+      "code": "H341",
+      "group": "Health Hazards",
+      "statement": "Suspected of causing genetic defects (specify exposure route if conclusively shown no other routes apply)"
+    },
+    {
+      "code": "H350",
+      "group": "Health Hazards",
+      "statement": "Capable of causing cancer (specify exposure route if conclusively shown no other routes apply)"
+    },
+    {
+      "code": "H350i",
+      "group": "Health Hazards",
+      "statement": "Capable of causing cancer via inhalation"
+    },
+    {
+      "code": "H351",
+      "group": "Health Hazards",
+      "statement": "Suspected of causing cancer (specify exposure route if conclusively shown no other routes apply)"
+    },
+    {
+      "code": "H360",
+      "group": "Health Hazards",
+      "statement": "Capable of harming fertility or an unborn child (specify known effect and exposure route if conclusively shown no other routes apply)"
+    },
+    {
+      "code": "H360D",
+      "group": "Health Hazards",
+      "statement": "Capable of harming an unborn child"
+    },
+    {
+      "code": "H360F",
+      "group": "Health Hazards",
+      "statement": "Capable of harming fertility"
+    },
+    {
+      "code": "H360FD",
+      "group": "Health Hazards",
+      "statement": "Capable of harming both fertility and an unborn child"
+    },
+    {
+      "code": "H360Fd",
+      "group": "Health Hazards",
+      "statement": "Capable of harming fertility and suspected of harming an unborn child"
+    },
+    {
+      "code": "H360Df",
+      "group": "Health Hazards",
+      "statement": "Capable of harming an unborn child and suspected of harming fertility"
+    },
+    {
+      "code": "H361",
+      "group": "Health Hazards",
+      "statement": "Suspected of harming fertility or an unborn child (specify known effect and exposure route if conclusively shown no other routes apply)"
+    },
+    {
+      "code": "H361f",
+      "group": "Health Hazards",
+      "statement": "Suspected of harming fertility"
+    },
+    {
+      "code": "H361d",
+      "group": "Health Hazards",
+      "statement": "Suspected of harming an unborn child"
+    },
+    {
+      "code": "H361fd",
+      "group": "Health Hazards",
+      "statement": "Suspected of harming both fertility and an unborn child"
+    },
+    {
+      "code": "H362",
+      "group": "Health Hazards",
+      "statement": "Capable of harming breast-fed infants"
+    },
+    {
+      "code": "H370",
+      "group": "Health Hazards",
+      "statement": "Leads to organ damage (specify all affected organs if known and exposure route if conclusively shown no other routes apply)"
+    },
+    {
+      "code": "H371",
+      "group": "Health Hazards",
+      "statement": "Capable of causing organ damage (specify all affected organs if known and exposure route if conclusively shown no other routes apply)"
+    },
+    {
+      "code": "H372",
+      "group": "Health Hazards",
+      "statement": "Leads to organ damage from prolonged or repeated exposure"
+    },
+    {
+      "code": "H373",
+      "group": "Health Hazards",
+      "statement": "Capable of causing organ damage from prolonged or repeated exposure"
+    }
+  ]
+}
