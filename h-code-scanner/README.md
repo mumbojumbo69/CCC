@@ -75,3 +75,7 @@ Run the automated headless Chrome acceptance tests (requires Chrome and Python `
 ```bash
 python tests/run_acceptance_tests.py
 ```
+
+
+## H-Code Finder
+The H-Code Finder searches `src/hcode-reference.json`, using the physical and health hazard statements supplied for this project. Environmental hazards are excluded. It matches the supplied wording and partial keywords; it does not determine which hazards apply to a chemical. Always verify against the chemical SDS and label.

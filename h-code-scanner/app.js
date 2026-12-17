@@ -61,6 +61,55 @@
     return hazardDataReady;
   }
 
+
+  // Offline H-Code Finder reference based on the user's supplied list.
+  let hcodeReference = [];
+  let hcodeReferenceReady = null;
+
+  function loadHCodeReference() {
+    if (!hcodeReferenceReady) {
+      hcodeReferenceReady = fetch('./src/hcode-reference.json')
+        .then(r => { if (!r.ok) throw new Error('Could not load H-code reference'); return r.json(); })
+        .then(data => { hcodeReference = Array.isArray(data.hazards) ? data.hazards : []; return hcodeReference; });
+    }
+    return hcodeReferenceReady;
+  }
+
+  function normalizeSearchText(value) {
+    return String(value || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
+  }
+
+  function renderHCodeResults(query) {
+    const target = $('hcodeResults');
+    if (!target) return;
+    const q = normalizeSearchText(query);
+    if (!q) {
+      target.replaceChildren(el('p', { class: 'muted' }, 'Enter a keyword or phrase to search the reference.'));
+      return;
+    }
+    const terms = q.split(' ').filter(Boolean);
+    const matches = hcodeReference.filter(item => {
+      const searchable = normalizeSearchText(item.code + ' ' + item.statement + ' ' + item.group);
+      return searchable.includes(q) || terms.every(term => searchable.includes(term));
+    });
+    target.replaceChildren();
+    if (!matches.length) {
+      target.append(el('p', { class: 'muted' }, 'No matching H-code found. Try a broader keyword or another phrase.'));
+      return;
+    }
+    target.append(el('p', { class: 'muted' }, `${matches.length} matching H-code${matches.length === 1 ? '' : 's'}.`));
+    for (const item of matches) {
+      target.append(el('div', { class: 'item' },
+        el('div', { class: 'name' }, item.code + ' · ' + item.group),
+        el('div', { class: 'meta' }, item.statement),
+        el('button', { type: 'button', class: 'secondary', on: { click: async () => {
+          try { await navigator.clipboard.writeText(item.code); setMsg($('listMsg'), item.code + ' copied.'); }
+          catch (e) { setMsg($('listMsg'), 'Copy unavailable. Select and copy ' + item.code + '.', true); }
+        }}}, 'Copy code')
+      ));
+    }
+  }
+
   function normalizeClassKey(s) {
     return String(s || '').trim().toUpperCase().replace(/[\u2013\u2014-]/g, '-').replace(/\s+/g, ' ');
   }
@@ -665,6 +714,12 @@
       setMsg($('listMsg'), 'List cleared.');
     }
   });
+
+  const hcodeSearch = $('hcodeSearch');
+  if (hcodeSearch) {
+    loadHCodeReference().catch(() => { $('hcodeResults').textContent = 'Could not load the H-code reference. Refresh the app and try again.'; });
+    hcodeSearch.addEventListener('input', e => renderHCodeResults(e.target.value));
+  }
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {

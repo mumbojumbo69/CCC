@@ -6,6 +6,7 @@ const ASSETS = [
   './app.js',
   './manifest.webmanifest',
   './src/hazard-data.json',
+  './src/hcode-reference.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './vendor/tesseract/tesseract.min.js',
