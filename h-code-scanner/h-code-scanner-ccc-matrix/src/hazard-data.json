@@ -1,0 +1,346 @@
+{
+  "classes": [
+    "Explosive",
+    "Organic Peroxide",
+    "Compressed Gas",
+    "Flammable",
+    "Oxidizing",
+    "Corrosive",
+    "Toxic (fatal)",
+    "Toxic – Harmful",
+    "Toxic – Health Hazard (chronic/disease)"
+  ],
+  "hCodes": {
+    "H200": {
+      "code": "H200",
+      "classIndex": 0,
+      "className": "Explosive"
+    },
+    "H201": {
+      "code": "H201",
+      "classIndex": 0,
+      "className": "Explosive"
+    },
+    "H202": {
+      "code": "H202",
+      "classIndex": 0,
+      "className": "Explosive"
+    },
+    "H203": {
+      "code": "H203",
+      "classIndex": 0,
+      "className": "Explosive"
+    },
+    "H204": {
+      "code": "H204",
+      "classIndex": 0,
+      "className": "Explosive"
+    },
+    "H205": {
+      "code": "H205",
+      "classIndex": 0,
+      "className": "Explosive"
+    },
+    "H220": {
+      "code": "H220",
+      "classIndex": 3,
+      "className": "Flammable"
+    },
+    "H221": {
+      "code": "H221",
+      "classIndex": 3,
+      "className": "Flammable"
+    },
+    "H222": {
+      "code": "H222",
+      "classIndex": 3,
+      "className": "Flammable"
+    },
+    "H223": {
+      "code": "H223",
+      "classIndex": 3,
+      "className": "Flammable"
+    },
+    "H224": {
+      "code": "H224",
+      "classIndex": 3,
+      "className": "Flammable"
+    },
+    "H225": {
+      "code": "H225",
+      "classIndex": 3,
+      "className": "Flammable"
+    },
+    "H226": {
+      "code": "H226",
+      "classIndex": 3,
+      "className": "Flammable"
+    },
+    "H227": {
+      "code": "H227",
+      "classIndex": 3,
+      "className": "Flammable"
+    },
+    "H228": {
+      "code": "H228",
+      "classIndex": 3,
+      "className": "Flammable"
+    },
+    "H240": {
+      "code": "H240",
+      "classIndex": 1,
+      "className": "Organic Peroxide"
+    },
+    "H241": {
+      "code": "H241",
+      "classIndex": 1,
+      "className": "Organic Peroxide"
+    },
+    "H242": {
+      "code": "H242",
+      "classIndex": 1,
+      "className": "Organic Peroxide"
+    },
+    "H250": {
+      "code": "H250",
+      "classIndex": 3,
+      "className": "Flammable"
+    },
+    "H251": {
+      "code": "H251",
+      "classIndex": 3,
+      "className": "Flammable"
+    },
+    "H252": {
+      "code": "H252",
+      "classIndex": 3,
+      "className": "Flammable"
+    },
+    "H260": {
+      "code": "H260",
+      "classIndex": 3,
+      "className": "Flammable"
+    },
+    "H261": {
+      "code": "H261",
+      "classIndex": 3,
+      "className": "Flammable"
+    },
+    "H270": {
+      "code": "H270",
+      "classIndex": 4,
+      "className": "Oxidizing"
+    },
+    "H271": {
+      "code": "H271",
+      "classIndex": 4,
+      "className": "Oxidizing"
+    },
+    "H272": {
+      "code": "H272",
+      "classIndex": 4,
+      "className": "Oxidizing"
+    },
+    "H280": {
+      "code": "H280",
+      "classIndex": 2,
+      "className": "Compressed Gas"
+    },
+    "H281": {
+      "code": "H281",
+      "classIndex": 2,
+      "className": "Compressed Gas"
+    },
+    "H290": {
+      "code": "H290",
+      "classIndex": 5,
+      "className": "Corrosive"
+    },
+    "H300": {
+      "code": "H300",
+      "classIndex": 6,
+      "className": "Toxic (fatal)"
+    },
+    "H301": {
+      "code": "H301",
+      "classIndex": 7,
+      "className": "Toxic – Harmful"
+    },
+    "H302": {
+      "code": "H302",
+      "classIndex": 7,
+      "className": "Toxic – Harmful"
+    },
+    "H304": {
+      "code": "H304",
+      "classIndex": 6,
+      "className": "Toxic (fatal)"
+    },
+    "H310": {
+      "code": "H310",
+      "classIndex": 6,
+      "className": "Toxic (fatal)"
+    },
+    "H311": {
+      "code": "H311",
+      "classIndex": 7,
+      "className": "Toxic – Harmful"
+    },
+    "H312": {
+      "code": "H312",
+      "classIndex": 7,
+      "className": "Toxic – Harmful"
+    },
+    "H314": {
+      "code": "H314",
+      "classIndex": 5,
+      "className": "Corrosive"
+    },
+    "H315": {
+      "code": "H315",
+      "classIndex": 7,
+      "className": "Toxic – Harmful"
+    },
+    "H317": {
+      "code": "H317",
+      "classIndex": 7,
+      "className": "Toxic – Harmful"
+    },
+    "H318": {
+      "code": "H318",
+      "classIndex": 7,
+      "className": "Toxic – Harmful"
+    },
+    "H319": {
+      "code": "H319",
+      "classIndex": 7,
+      "className": "Toxic – Harmful"
+    },
+    "H330": {
+      "code": "H330",
+      "classIndex": 6,
+      "className": "Toxic (fatal)"
+    },
+    "H331": {
+      "code": "H331",
+      "classIndex": 7,
+      "className": "Toxic – Harmful"
+    },
+    "H332": {
+      "code": "H332",
+      "classIndex": 7,
+      "className": "Toxic – Harmful"
+    },
+    "H334": {
+      "code": "H334",
+      "classIndex": 8,
+      "className": "Toxic – Health Hazard (chronic/disease)"
+    },
+    "H335": {
+      "code": "H335",
+      "classIndex": 7,
+      "className": "Toxic – Harmful"
+    },
+    "H336": {
+      "code": "H336",
+      "classIndex": 7,
+      "className": "Toxic – Harmful"
+    },
+    "H340": {
+      "code": "H340",
+      "classIndex": 8,
+      "className": "Toxic – Health Hazard (chronic/disease)"
+    },
+    "H341": {
+      "code": "H341",
+      "classIndex": 8,
+      "className": "Toxic – Health Hazard (chronic/disease)"
+    },
+    "H350": {
+      "code": "H350",
+      "classIndex": 8,
+      "className": "Toxic – Health Hazard (chronic/disease)"
+    },
+    "H350I": {
+      "code": "H350i",
+      "classIndex": 8,
+      "className": "Toxic – Health Hazard (chronic/disease)"
+    },
+    "H351": {
+      "code": "H351",
+      "classIndex": 8,
+      "className": "Toxic – Health Hazard (chronic/disease)"
+    },
+    "H360": {
+      "code": "H360",
+      "classIndex": 8,
+      "className": "Toxic – Health Hazard (chronic/disease)"
+    },
+    "H360D": {
+      "code": "H360D",
+      "classIndex": 8,
+      "className": "Toxic – Health Hazard (chronic/disease)"
+    },
+    "H360F": {
+      "code": "H360F",
+      "classIndex": 8,
+      "className": "Toxic – Health Hazard (chronic/disease)"
+    },
+    "H360FD": {
+      "code": "H360Fd",
+      "classIndex": 8,
+      "className": "Toxic – Health Hazard (chronic/disease)"
+    },
+    "H360DF": {
+      "code": "H360Df",
+      "classIndex": 8,
+      "className": "Toxic – Health Hazard (chronic/disease)"
+    },
+    "H361": {
+      "code": "H361",
+      "classIndex": 8,
+      "className": "Toxic – Health Hazard (chronic/disease)"
+    },
+    "H361F": {
+      "code": "H361f",
+      "classIndex": 8,
+      "className": "Toxic – Health Hazard (chronic/disease)"
+    },
+    "H361D": {
+      "code": "H361d",
+      "classIndex": 8,
+      "className": "Toxic – Health Hazard (chronic/disease)"
+    },
+    "H361FD": {
+      "code": "H361fd",
+      "classIndex": 8,
+      "className": "Toxic – Health Hazard (chronic/disease)"
+    },
+    "H362": {
+      "code": "H362",
+      "classIndex": 8,
+      "className": "Toxic – Health Hazard (chronic/disease)"
+    },
+    "H370": {
+      "code": "H370",
+      "classIndex": 8,
+      "className": "Toxic – Health Hazard (chronic/disease)"
+    },
+    "H371": {
+      "code": "H371",
+      "classIndex": 8,
+      "className": "Toxic – Health Hazard (chronic/disease)"
+    },
+    "H372": {
+      "code": "H372",
+      "classIndex": 8,
+      "className": "Toxic – Health Hazard (chronic/disease)"
+    },
+    "H373": {
+      "code": "H373",
+      "classIndex": 8,
+      "className": "Toxic – Health Hazard (chronic/disease)"
+    }
+  },
+  "maxHazards": 20
+}

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f5fbf">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Chemical label scanner</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1d2330;--muted:#5b6475;--line:#d9dde5;--accent:#1f5fbf;--ok:#1d7a3e;--warn:#b35c00;--bad:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181e;--card:#1e232c;--text:#e8ecf2;--muted:#9aa3b2;--line:#303846;--accent:#7aa7ff;--ok:#5fd08a;--warn:#f0b35a;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15181e;--card:#1e232c;--text:#e8ecf2;--muted:#9aa3b2;--line:#303846;--accent:#7aa7ff;--ok:#5fd08a;--warn:#f0b35a;--bad:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 6px}
+h2{font-size:18px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+button{font:inherit;border:0;border-radius:12px;padding:14px 16px;min-height:48px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer;width:100%}
+button.secondary{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+button.danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+button:disabled{opacity:.45;cursor:default}
+textarea{font:inherit;width:100%;min-height:150px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);resize:vertical}
+input[type=number],input[type=file]{font:inherit;max-width:100%;color:var(--text)}
+.paste-hint{border:1px dashed var(--line);border-radius:10px;padding:10px;text-align:center;color:var(--muted);font-size:14px}
+input[type=text],select{font:inherit;width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);min-height:46px}
+label{display:block;font-size:14px;color:var(--muted);margin:12px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 8px;min-height:8px}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 12px;font-size:14px;display:inline-flex;gap:6px;align-items:center}
+.chip button{width:auto;min-height:28px;padding:0 8px;background:transparent;color:var(--bad);font-size:18px;line-height:1}
+.chip.bad{border-color:var(--bad);color:var(--bad)}
+.row{display:flex;gap:10px;align-items:stretch}
+.row>*{flex:1}
+.stack{display:flex;flex-direction:column;gap:10px}
+.muted{color:var(--muted);font-size:14px}
+.status{margin:8px 0 0;font-size:14px}
+.msg{padding:10px 12px;border-radius:10px;background:var(--bg);font-size:14px;margin:12px 0 0}
+.msg.err{color:var(--bad)}
+.progress-row{display:flex;gap:10px;align-items:center;margin-top:12px}
+.progress-row .msg{margin:0;flex:1}
+.progress-row button{width:auto;flex:0 0 auto;min-height:40px;padding:8px 14px}
+details.raw-ocr{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:13px}
+details.raw-ocr summary{cursor:pointer;color:var(--muted);font-weight:600}
+details.raw-ocr pre{margin:8px 0 0;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;max-height:140px;overflow:auto}
+.phrase-match{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+.phrase-match strong{color:var(--accent)}
+.item{border-top:1px solid var(--line);padding:12px 0}
+.item:first-child{border-top:0;padding-top:0}
+.item .name{font-weight:600}
+.item .meta{font-size:14px;color:var(--muted);margin-top:2px}
+.item button{width:auto;margin-top:8px;padding:8px 12px;min-height:40px}
+.hidden{display:none!important}
+.ccc-legend{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px;font-size:12px}
+.ccc-legend span{padding:4px 8px;border-radius:6px;font-weight:600;border:1px solid var(--line)}
+.ccc-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.ccc-table{border-collapse:collapse;width:100%;font-size:12px}
+.ccc-table th,.ccc-table td{border:1px solid var(--line);padding:6px 8px;text-align:center;white-space:nowrap}
+.ccc-table th{background:#1f4e78;color:#fff;font-weight:600}
+.ccc-table th.row-hdr{background:var(--bg);color:var(--text);text-align:left;position:sticky;left:0;z-index:1}
+.ccc-N{background:#d9f2e1;color:#1d7a3e;font-weight:700}
+.ccc-S{background:#d9ecff;color:#0f5298;font-weight:700}
+.ccc-K{background:#ffe7cc;color:#b35c00;font-weight:700}
+.ccc-I{background:#ffd9d9;color:#b3261e;font-weight:700}
+.ccc-prompt-row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.ccc-prompt-row select{width:auto;min-width:160px;min-height:38px;padding:6px 10px}
+@media print{
+  body{background:#fff;color:#000}
+  main{max-width:none;padding:0}
+  main>*:not(#matrixCard){display:none!important}
+  #matrixCard{border:0;padding:0;margin:0}
+  .no-print{display:none!important}
+  .ccc-wrap{overflow:visible;border:0}
+  .ccc-table{font-size:10px}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Chemical label scanner</h1>
+  <p class="muted">Photograph a label, check the codes it reads, then save. When you're done, copy the list into your Chemical_List sheet.</p>
+
+  <section class="card">
+    <div class="stack">
+      <div class="row">
+        <button id="scanBtn" type="button">Photograph label</button>
+        <button id="galleryBtn" type="button" class="secondary">Choose photo</button>
+      </div>
+      <button id="manualBtn" type="button" class="secondary">Enter manually</button>
+    </div>
+    <input id="photo" type="file" accept="image/*" capture="environment" class="hidden">
+    <input id="gallery" type="file" accept="image/*" class="hidden">
+    <div id="progressRow" class="progress-row hidden">
+      <div id="scanProgress" class="msg" role="status"></div>
+      <button id="cancelScanBtn" type="button" class="danger">Cancel</button>
+    </div>
+    <div id="scanMsg" class="msg hidden" role="status"></div>
+  </section>
+
+  <section class="card" id="pdfCard">
+    <h2>Import digital SDS PDF</h2>
+    <p class="muted">Select a text-based PDF (where you can highlight and copy text). Scanned/image-only PDFs are not supported here. On a computer, you can also paste a screenshot with Ctrl+V / Cmd+V in the photo-scanning area.</p>
+    <label for="pdfFile">Choose SDS PDF</label>
+    <input id="pdfFile" type="file" accept="application/pdf,.pdf">
+    <div id="pdfStatus" class="msg hidden" role="status"></div>
+    <div id="pdfManual" class="hidden">
+      <p class="muted">Section 2 could not be located automatically. Enter the page range containing “Hazard Identification”.</p>
+      <div class="row">
+        <div><label for="pdfStart">First page</label><input id="pdfStart" type="number" min="1" step="1" value="1"></div>
+        <div><label for="pdfEnd">Last page</label><input id="pdfEnd" type="number" min="1" step="1" value="1"></div>
+      </div>
+      <button id="pdfManualExtract" type="button" class="secondary" style="margin-top:10px">Extract selected pages</button>
+    </div>
+    <div id="pdfReview" class="hidden">
+      <p class="muted" id="pdfDetectedName"></p>
+      <p class="muted" id="pdfPages"></p>
+      <label>H-codes identified from hazard phrases in Section 2</label>
+      <div id="pdfCodes" class="chips"></div>
+      <div id="pdfPhraseMatches" class="stack" aria-live="polite"></div>
+      <label for="pdfText">Extracted Section 2 text (verify against the PDF)</label>
+      <textarea id="pdfText" readonly></textarea>
+      <button id="pdfUseCodes" type="button" style="margin-top:10px">Review detected H-codes</button>
+    </div>
+  </section>
+
+  <section id="draftBox" class="card hidden">
+    <h2>Check and save</h2>
+    <label for="dName">Chemical name / identifier</label>
+    <input id="dName" type="text" autocomplete="off" placeholder="e.g. Acetone">
+    <label for="dCas">CAS No. (optional)</label>
+    <input id="dCas" type="text" autocomplete="off" placeholder="e.g. 67-64-1">
+    <label>Hazard codes</label>
+    <div id="dChips" class="chips"></div>
+    <div class="row">
+      <input id="dCode" type="text" placeholder="Add a code, e.g. H225 or Flammable" autocomplete="off" autocapitalize="characters">
+      <button id="dAdd" class="secondary" type="button" style="flex:0 0 auto;width:auto">Add</button>
+    </div>
+    <p id="dClass" class="status"></p>
+    <div id="dCorrosiveRow" class="hidden">
+      <label for="dCorrosive">Corrosive type (H290 / H314 / H318)</label>
+      <select id="dCorrosive">
+        <option value="">Undetermined (prompt when generating matrix)</option>
+        <option value="acid">Acid (Class 8.2)</option>
+        <option value="alkaline">Alkaline (Class 8.1)</option>
+      </select>
+    </div>
+    <div id="dGasRow" class="hidden">
+      <label style="display:flex;align-items:center;gap:8px;margin-top:10px">
+        <input id="dIsGas" type="checkbox">
+        Chemical is a gas (maps H330 / H331 to Class 2.3 Toxic Gas)
+      </label>
+    </div>
+    <details id="ocrRawBox" class="raw-ocr hidden">
+      <summary>Raw OCR text (for reference)</summary>
+      <pre id="ocrRawText"></pre>
+    </details>
+    <div id="dMsg" class="msg hidden"></div>
+    <div class="row" style="margin-top:14px">
+      <button id="dSave" type="button">Save to list</button>
+      <button id="dCancel" type="button" class="secondary">Discard</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Saved chemicals (<span id="count">0</span>)</h2>
+    <div id="items"></div>
+    <p id="empty" class="muted">Nothing saved yet.</p>
+    <div class="row" style="margin-top:14px">
+      <button id="copyBtn" type="button" class="secondary" disabled>Copy for Excel</button>
+      <button id="matrixBtn" type="button" disabled>Generate CCC Matrix</button>
+    </div>
+    <div id="listMsg" class="msg hidden" role="status"></div>
+    <button id="clearBtn" type="button" class="secondary" style="margin-top:12px;color:var(--bad);border-color:var(--bad)">Clear list</button>
+  </section>
+
+  <section id="matrixCard" class="card hidden">
+    <h2>Chemical Compatibility Chart (CCC)</h2>
+    <div id="matrixWarn" class="msg hidden"></div>
+    <div id="matrixCorrosivePrompt" class="stack hidden"></div>
+    <div id="matrixOutput" class="hidden">
+      <div id="matrixLegend" class="ccc-legend"></div>
+      <div class="ccc-wrap">
+        <table id="matrixTable" class="ccc-table"></table>
+      </div>
+      <div class="row no-print" style="margin-top:14px">
+        <button id="matrixPngBtn" type="button" class="secondary">Download PNG</button>
+        <button id="matrixPdfBtn" type="button" class="secondary">Print / PDF</button>
+        <button id="matrixXlsxBtn" type="button" class="secondary">Download Excel (.xlsx)</button>
+      </div>
+    </div>
+  </section>
+
+  <p class="muted">Check every code against the physical label before saving. This helps with data entry; it does not replace the label or the safety data sheet.</p>
+</main>
+
+<script src="./vendor/tesseract/tesseract.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" referrerpolicy="no-referrer"></script>
+<script src="./matrix.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
