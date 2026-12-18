@@ -27,7 +27,7 @@ button:disabled{opacity:.45;cursor:default}
 textarea{font:inherit;width:100%;min-height:150px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);resize:vertical}
 input[type=number],input[type=file]{font:inherit;max-width:100%;color:var(--text)}
 .paste-hint{border:1px dashed var(--line);border-radius:10px;padding:10px;text-align:center;color:var(--muted);font-size:14px}
-input[type=text]{font:inherit;width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);min-height:46px}
+input[type=text],select{font:inherit;width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);min-height:46px}
 label{display:block;font-size:14px;color:var(--muted);margin:12px 0 4px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 8px;min-height:8px}
 .chip{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 12px;font-size:14px;display:inline-flex;gap:6px;align-items:center}
@@ -54,6 +54,29 @@ details.raw-ocr pre{margin:8px 0 0;white-space:pre-wrap;word-break:break-word;fo
 .item .meta{font-size:14px;color:var(--muted);margin-top:2px}
 .item button{width:auto;margin-top:8px;padding:8px 12px;min-height:40px}
 .hidden{display:none!important}
+.ccc-legend{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px;font-size:12px}
+.ccc-legend span{padding:4px 8px;border-radius:6px;font-weight:600;border:1px solid var(--line)}
+.ccc-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.ccc-table{border-collapse:collapse;width:100%;font-size:12px}
+.ccc-table th,.ccc-table td{border:1px solid var(--line);padding:6px 8px;text-align:center;white-space:nowrap}
+.ccc-table th{background:#1f4e78;color:#fff;font-weight:600}
+.ccc-table th.row-hdr{background:var(--bg);color:var(--text);text-align:left;position:sticky;left:0;z-index:1}
+.ccc-N{background:#d9f2e1;color:#1d7a3e;font-weight:700}
+.ccc-S{background:#d9ecff;color:#0f5298;font-weight:700}
+.ccc-K{background:#ffe7cc;color:#b35c00;font-weight:700}
+.ccc-I{background:#ffd9d9;color:#b3261e;font-weight:700}
+.ccc-prompt-row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.ccc-prompt-row select{width:auto;min-width:160px;min-height:38px;padding:6px 10px}
+@media print{
+  body{background:#fff;color:#000}
+  main{max-width:none;padding:0}
+  main>*:not(#matrixCard){display:none!important}
+  #matrixCard{border:0;padding:0;margin:0}
+  .no-print{display:none!important}
+  .ccc-wrap{overflow:visible;border:0}
+  .ccc-table{font-size:10px}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 </head>
 <body>
@@ -93,6 +116,7 @@ details.raw-ocr pre{margin:8px 0 0;white-space:pre-wrap;word-break:break-word;fo
       <button id="pdfManualExtract" type="button" class="secondary" style="margin-top:10px">Extract selected pages</button>
     </div>
     <div id="pdfReview" class="hidden">
+      <p class="muted" id="pdfDetectedName"></p>
       <p class="muted" id="pdfPages"></p>
       <label>H-codes identified from hazard phrases in Section 2</label>
       <div id="pdfCodes" class="chips"></div>
@@ -107,6 +131,8 @@ details.raw-ocr pre{margin:8px 0 0;white-space:pre-wrap;word-break:break-word;fo
     <h2>Check and save</h2>
     <label for="dName">Chemical name / identifier</label>
     <input id="dName" type="text" autocomplete="off" placeholder="e.g. Acetone">
+    <label for="dCas">CAS No. (optional)</label>
+    <input id="dCas" type="text" autocomplete="off" placeholder="e.g. 67-64-1">
     <label>Hazard codes</label>
     <div id="dChips" class="chips"></div>
     <div class="row">
@@ -114,6 +140,20 @@ details.raw-ocr pre{margin:8px 0 0;white-space:pre-wrap;word-break:break-word;fo
       <button id="dAdd" class="secondary" type="button" style="flex:0 0 auto;width:auto">Add</button>
     </div>
     <p id="dClass" class="status"></p>
+    <div id="dCorrosiveRow" class="hidden">
+      <label for="dCorrosive">Corrosive type (H290 / H314 / H318)</label>
+      <select id="dCorrosive">
+        <option value="">Undetermined (prompt when generating matrix)</option>
+        <option value="acid">Acid (Class 8.2)</option>
+        <option value="alkaline">Alkaline (Class 8.1)</option>
+      </select>
+    </div>
+    <div id="dGasRow" class="hidden">
+      <label style="display:flex;align-items:center;gap:8px;margin-top:10px">
+        <input id="dIsGas" type="checkbox">
+        Chemical is a gas (maps H330 / H331 to Class 2.3 Toxic Gas)
+      </label>
+    </div>
     <details id="ocrRawBox" class="raw-ocr hidden">
       <summary>Raw OCR text (for reference)</summary>
       <pre id="ocrRawText"></pre>
@@ -131,10 +171,27 @@ details.raw-ocr pre{margin:8px 0 0;white-space:pre-wrap;word-break:break-word;fo
     <p id="empty" class="muted">Nothing saved yet.</p>
     <div class="row" style="margin-top:14px">
       <button id="copyBtn" type="button" class="secondary" disabled>Copy for Excel</button>
-      <button id="csvBtn" type="button" class="secondary" disabled>Download CSV</button>
+      <button id="matrixBtn" type="button" disabled>Generate CCC Matrix</button>
     </div>
     <div id="listMsg" class="msg hidden" role="status"></div>
     <button id="clearBtn" type="button" class="secondary" style="margin-top:12px;color:var(--bad);border-color:var(--bad)">Clear list</button>
+  </section>
+
+  <section id="matrixCard" class="card hidden">
+    <h2>Chemical Compatibility Chart (CCC)</h2>
+    <div id="matrixWarn" class="msg hidden"></div>
+    <div id="matrixCorrosivePrompt" class="stack hidden"></div>
+    <div id="matrixOutput" class="hidden">
+      <div id="matrixLegend" class="ccc-legend"></div>
+      <div class="ccc-wrap">
+        <table id="matrixTable" class="ccc-table"></table>
+      </div>
+      <div class="row no-print" style="margin-top:14px">
+        <button id="matrixPngBtn" type="button" class="secondary">Download PNG</button>
+        <button id="matrixPdfBtn" type="button" class="secondary">Print / PDF</button>
+        <button id="matrixXlsxBtn" type="button" class="secondary">Download Excel (.xlsx)</button>
+      </div>
+    </div>
   </section>
 
   <p class="muted">Check every code against the physical label before saving. This helps with data entry; it does not replace the label or the safety data sheet.</p>
@@ -142,6 +199,7 @@ details.raw-ocr pre{margin:8px 0 0;white-space:pre-wrap;word-break:break-word;fo
 
 <script src="./vendor/tesseract/tesseract.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" referrerpolicy="no-referrer"></script>
+<script src="./matrix.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>

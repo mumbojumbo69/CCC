@@ -25,17 +25,25 @@
   let activeScanId = 0;
   let isScanning = false;
   let currentPdf = null;
+  let currentPdfDetectedName = '';
+  let currentPdfDetectedCas = '';
+  let currentPdfDetectedCorrosive = '';
   let currentPdfSection = null;
   let pdfPhraseData = [];
   let pdfPhraseDataReady = null;
+  let cccData = null;
+  let lastGridResult = null;
 
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
     if (Array.isArray(saved)) {
       list = saved.map(x => ({
         name: String(x.name || ''),
+        cas: String(x.cas || ''),
         codes: Array.isArray(x.codes) ? x.codes.map(String) : [],
-        cls: String(x.cls || '')
+        cls: String(x.cls || ''),
+        corrosiveType: x.corrosiveType === 'acid' || x.corrosiveType === 'alkaline' ? x.corrosiveType : '',
+        isGas: Boolean(x.isGas)
       }));
     }
   } catch (e) {
@@ -128,6 +136,47 @@
     return found.slice(0, hazardData.maxHazards || 20);
   }
 
+  function cleanDetectedName(raw) {
+    let val = String(raw || '')
+      // Strip trailing secondary table columns commonly found in SDS Section 1
+      .replace(/\s+(?:product\s+code|cas[- ]?no\.?|ec[- ]?no\.?|index[- ]?no\.?|catalogue\s+no\.?|catalog\s+no\.?|synonyms?|recommended\s+use|formula|molecular\s+weight)\b\s*[:\-–]?.*$/i, '')
+      .replace(/^[\s:\-–;|"'`]+/, '')
+      .replace(/[\s:;|"'`]+$/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!val || val.length < 2 || !/[A-Za-z0-9]/.test(val)) return '';
+    if (/^(?:n\/?a|none|unknown|not\s+applicable|not\s+available|see\s+section\s+\d+)$/i.test(val)) return '';
+    return val.slice(0, 120).trim();
+  }
+
+  function extractProductName(rawText) {
+    const lines = String(rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const labelPrefixRe = /^(?:product\s+name|product\s+identifier|chemical\s+name|substance\s+name|trade\s+name|material\s+name)\b/i;
+    const sameLineRe = /^(?:product\s+name|product\s+identifier|chemical\s+name|substance\s+name|trade\s+name|material\s+name)\s*(?:[:\-–;]\s*|\s+)(.+)$/i;
+    const labelOnlyRe = /^(?:product\s+name|product\s+identifier|chemical\s+name|substance\s+name|trade\s+name|material\s+name)\s*[:\-–;]?\s*$/i;
+    const otherHeaderRe = /^(?:section\s+\d+|product\s+code|cas[- ]?no\.?|ec[- ]?no\.?|synonyms?|recommended\s+use|supplier|manufacturer|company|emergency)/i;
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (!labelPrefixRe.test(line)) continue;
+
+      const sameMatch = line.match(sameLineRe);
+      if (sameMatch) {
+        const cleaned = cleanDetectedName(sameMatch[1]);
+        if (cleaned) return cleaned;
+      }
+
+      if (labelOnlyRe.test(line) && i + 1 < lines.length) {
+        const nextLine = lines[i + 1];
+        if (!otherHeaderRe.test(nextLine)) {
+          const cleaned = cleanDetectedName(nextLine);
+          if (cleaned) return cleaned;
+        }
+      }
+    }
+    return '';
+  }
+
   function parseManualInput(text) {
     const parts = String(text || '').split(/[;,]+/).map(s => s.trim()).filter(Boolean);
     const out = [];
@@ -192,6 +241,7 @@
     $('draftBox').classList.toggle('hidden', !draft);
     if (!draft) return;
     $('dName').value = draft.name;
+    if ($('dCas')) $('dCas').value = draft.cas || '';
     $('dChips').replaceChildren(...draft.codes.map((c, i) => {
       const bad = classify([c]).unknown.length > 0;
       return el('span', { class: 'chip' + (bad ? ' bad' : '') }, c,
@@ -202,7 +252,25 @@
         }, '×'));
     }));
     const { cls } = classify(draft.codes);
-    $('dClass').textContent = 'Storage class: ' + (cls || '—');
+    if (window.CCCMatrix && cccData) {
+      const res = window.CCCMatrix.resolveChemicalClass(draft, cccData);
+      if ($('dCorrosiveRow')) {
+        $('dCorrosiveRow').classList.toggle('hidden', !res.hasCorrosiveCode);
+        $('dCorrosive').value = draft.corrosiveType || '';
+      }
+      if ($('dGasRow')) {
+        $('dGasRow').classList.toggle('hidden', !res.hasGasConditionalCode);
+        $('dIsGas').checked = Boolean(draft.isGas);
+      }
+      if (res.hasMappableClass) {
+        const clsLabel = res.needsCorrosiveType ? '8.x (choose Acid or Alkaline)' : res.effectiveClass;
+        $('dClass').textContent = `Effective CCC class: ${clsLabel} (from ${res.winningCode})`;
+      } else {
+        $('dClass').textContent = 'Effective CCC class: None (excluded from matrix)';
+      }
+    } else {
+      $('dClass').textContent = 'Storage class: ' + (cls || '—');
+    }
 
     const raw = (draft.rawText || '').trim();
     $('ocrRawBox').classList.toggle('hidden', !raw && !draft.fromOcr);
@@ -217,25 +285,41 @@
     $('count').textContent = list.length;
     $('empty').classList.toggle('hidden', list.length > 0);
     $('copyBtn').disabled = list.length === 0;
-    $('csvBtn').disabled = list.length === 0;
-    $('items').replaceChildren(...list.map((x, i) => el('div', { class: 'item' },
-      el('div', { class: 'name' }, x.name),
-      el('div', { class: 'meta' }, x.codes.join('; ')),
-      el('div', { class: 'meta' }, 'Storage class: ' + (x.cls || '—')),
-      el('button', {
-        class: 'secondary',
-        type: 'button',
-        on: {
-          click: () => {
-            if (confirm('Remove ' + x.name + '?')) {
-              list.splice(i, 1);
-              persist();
-              renderList();
+    $('matrixBtn').disabled = list.length === 0;
+    $('items').replaceChildren(...list.map((x, i) => {
+      let classLine = 'Storage class: ' + (x.cls || '—');
+      if (window.CCCMatrix && cccData) {
+        const res = window.CCCMatrix.resolveChemicalClass(x, cccData);
+        if (res.hasMappableClass) {
+          const cText = res.needsCorrosiveType ? '8.x (needs Acid/Alkaline)' : res.effectiveClass;
+          classLine = `CCC class: ${cText} (from ${res.winningCode})`;
+        } else {
+          classLine = 'CCC class: None (excluded from matrix)';
+        }
+      }
+      const metaParts = [];
+      if (x.cas) metaParts.push('CAS ' + x.cas);
+      if (x.corrosiveType) metaParts.push(x.corrosiveType === 'acid' ? 'Acid (8.2)' : 'Alkaline (8.1)');
+      if (x.isGas) metaParts.push('Gas (2.3)');
+      return el('div', { class: 'item' },
+        el('div', { class: 'name' }, x.name + (metaParts.length ? ` (${metaParts.join(', ')})` : '')),
+        el('div', { class: 'meta' }, x.codes.join('; ')),
+        el('div', { class: 'meta' }, classLine),
+        el('button', {
+          class: 'secondary',
+          type: 'button',
+          on: {
+            click: () => {
+              if (confirm('Remove ' + x.name + '?')) {
+                list.splice(i, 1);
+                persist();
+                renderList();
+              }
             }
           }
-        }
-      }, 'Remove')
-    )));
+        }, 'Remove')
+      );
+    }));
   }
 
   /**
@@ -373,22 +457,57 @@
       const worker = await getOcrWorker(scanId);
       if (!worker || scanId !== activeScanId) return;
 
+      await worker.setParameters({
+        tessedit_char_whitelist: OCR_WHITELIST,
+        tessedit_pageseg_mode: window.Tesseract.PSM.SPARSE_TEXT
+      });
       const result = await worker.recognize(processedBlob);
       if (scanId !== activeScanId) return;
 
-      const rawText = (result && result.data && result.data.text) || '';
-      const extracted = extractFromText(rawText);
+      const hcodeRawText = (result && result.data && result.data.text) || '';
+      const extracted = extractFromText(hcodeRawText);
 
+      let textRawText = '';
+      let detectedName = '';
+      try {
+        setScanningUI(true, 'Reading product name…');
+        await worker.setParameters({
+          tessedit_char_whitelist: '',
+          tessedit_pageseg_mode: window.Tesseract.PSM.AUTO
+        });
+        const nameResult = await worker.recognize(processedBlob);
+        if (scanId !== activeScanId) return;
+        textRawText = (nameResult && nameResult.data && nameResult.data.text) || '';
+        detectedName = extractProductName(textRawText);
+      } finally {
+        if (ocrWorker === worker) {
+          await worker.setParameters({
+            tessedit_char_whitelist: OCR_WHITELIST,
+            tessedit_pageseg_mode: window.Tesseract.PSM.SPARSE_TEXT
+          }).catch(() => {});
+        }
+      }
+
+      const rawText = textRawText || hcodeRawText;
+      const detectedCas = window.CCCMatrix ? window.CCCMatrix.extractCasNumber(rawText) : '';
+      const detectedCorrosive = window.CCCMatrix ? window.CCCMatrix.detectCorrosiveType(rawText) : '';
       draft = {
-        name: '',
+        name: detectedName,
+        cas: detectedCas,
         codes: extracted,
         rawText,
-        fromOcr: true
+        fromOcr: true,
+        corrosiveType: detectedCorrosive,
+        isGas: false
       };
 
       setScanningUI(false);
-      if (extracted.length > 0) {
+      if (extracted.length > 0 && detectedName) {
+        setMsg($('scanMsg'), 'Check the detected name and codes, then save.');
+      } else if (extracted.length > 0) {
         setMsg($('scanMsg'), 'Check the detected codes, enter the chemical name, then save.');
+      } else if (detectedName) {
+        setMsg($('scanMsg'), 'Detected product name, but no hazard codes found. Add codes manually, then save.');
       } else {
         setMsg($('scanMsg'), 'No hazard codes detected. Enter the name and codes manually.');
       }
@@ -504,10 +623,15 @@
     return [...new Set([...explicit, ...phraseCodes])];
   }
 
-  function showPdfSection(text, pages, manual) {
-    currentPdfSection = { text, pages, manual };
+  function showPdfSection(text, pages, manual, detectedName = '') {
+    currentPdfSection = { text, pages, manual, detectedName };
     const phraseMatches = findPhraseMatches(text);
     const codes = allPdfDetectedCodes(text);
+    if ($('pdfDetectedName')) {
+      $('pdfDetectedName').textContent = detectedName
+        ? 'Detected product name: ' + detectedName
+        : 'Detected product name: (not found — enter manually below)';
+    }
     $('pdfPages').textContent = 'Source pages: ' + pages + (manual ? ' (selected manually)' : ' (detected automatically)');
     $('pdfCodes').replaceChildren(...codes.map(c => el('span', { class: 'chip' }, c)));
     renderPdfPhraseMatches(phraseMatches);
@@ -531,6 +655,9 @@
     $('pdfReview').classList.add('hidden');
     $('pdfManual').classList.add('hidden');
     currentPdf = null;
+    currentPdfDetectedName = '';
+    currentPdfDetectedCas = '';
+    currentPdfDetectedCorrosive = '';
     setMsg($('pdfStatus'), 'Opening PDF and reading selectable text…');
     try {
       await loadHazardData();
@@ -545,8 +672,12 @@
       if (allText.replace(/\s/g, '').length < 20) {
         throw new Error('No selectable text was found. This appears to be a scanned/image-only PDF, which this PDF feature does not support.');
       }
+      currentPdfDetectedCorrosive = window.CCCMatrix ? window.CCCMatrix.detectCorrosiveType(allText) : '';
       const startIndex = section2Start(allText);
       if (startIndex < 0) {
+        const firstTwo = pages.slice(0, 2).map(p => p.text).join('\n');
+        currentPdfDetectedName = extractProductName(firstTwo);
+        currentPdfDetectedCas = window.CCCMatrix ? window.CCCMatrix.extractCasNumber(firstTwo) : '';
         $('pdfStart').value = 1;
         $('pdfEnd').value = pdf.numPages;
         $('pdfStart').max = pdf.numPages;
@@ -560,6 +691,9 @@
         if (startIndex < charCount + pages[i].text.length + 1) { startPageIndex = i; break; }
         charCount += pages[i].text.length + 1;
       }
+      const section1Text = allText.slice(0, startIndex);
+      currentPdfDetectedName = extractProductName(section1Text);
+      currentPdfDetectedCas = window.CCCMatrix ? window.CCCMatrix.extractCasNumber(section1Text) : '';
       const fromStart = allText.slice(startIndex);
       const endIndex = section3Start(fromStart);
       const sectionText = (endIndex >= 0 ? fromStart.slice(0, endIndex) : fromStart).trim();
@@ -568,7 +702,7 @@
         const globalEnd = globalStart + p.text.length;
         return globalEnd >= startIndex && (endIndex < 0 || globalStart <= startIndex + endIndex);
       }).map(p => p.pageNo);
-      showPdfSection(sectionText, pageList.length ? pageList.join(', ') : String(startPageIndex + 1), false);
+      showPdfSection(sectionText, pageList.length ? pageList.join(', ') : String(startPageIndex + 1), false, currentPdfDetectedName);
       if (endIndex < 0) setMsg($('pdfStatus'), 'Section 2 was found, but a clear Section 3 heading was not detected. Review the extracted text carefully; it may include following content.');
     } catch (err) {
       console.error(err);
@@ -591,15 +725,29 @@
     }
     try {
       const pages = await extractPdfPages(currentPdf, start, end);
-      showPdfSection(pages.map(p => p.text).join('\n\n'), pages.map(p => p.pageNo).join(', '), true);
+      showPdfSection(pages.map(p => p.text).join('\n\n'), pages.map(p => p.pageNo).join(', '), true, currentPdfDetectedName);
     } catch (err) { setMsg($('pdfStatus'), 'Could not extract the selected pages.', true); }
   });
 
   $('pdfUseCodes').addEventListener('click', async () => {
     if (!currentPdfSection) return;
     const codes = allPdfDetectedCodes(currentPdfSection.text);
-    draft = { name: '', codes, rawText: currentPdfSection.text, fromOcr: false };
-    setMsg($('scanMsg'), 'Enter the chemical/SDS name, verify the extracted H-codes and save.');
+    const detectedName = currentPdfSection.detectedName || '';
+    draft = {
+      name: detectedName,
+      cas: currentPdfDetectedCas || '',
+      codes,
+      rawText: currentPdfSection.text,
+      fromOcr: false,
+      corrosiveType: currentPdfDetectedCorrosive || '',
+      isGas: false
+    };
+    setMsg(
+      $('scanMsg'),
+      detectedName
+        ? 'Verify the detected chemical name and extracted H-codes, then save.'
+        : 'Enter the chemical/SDS name, verify the extracted H-codes and save.'
+    );
     renderDraft();
     $('draftBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
@@ -610,7 +758,7 @@
 
   $('manualBtn').addEventListener('click', async () => {
     await loadHazardData().catch(() => {});
-    draft = { name: '', codes: [], rawText: '', fromOcr: false };
+    draft = { name: '', cas: '', codes: [], rawText: '', fromOcr: false, corrosiveType: '', isGas: false };
     setMsg($('scanMsg'), 'Type the name and codes, then save.');
     renderDraft();
   });
@@ -650,6 +798,27 @@
     renderDraft();
   });
 
+  if ($('dCas')) {
+    $('dCas').addEventListener('input', e => {
+      if (!draft) return;
+      draft.cas = e.target.value;
+    });
+  }
+  if ($('dCorrosive')) {
+    $('dCorrosive').addEventListener('change', e => {
+      if (!draft) return;
+      draft.corrosiveType = e.target.value;
+      renderDraft();
+    });
+  }
+  if ($('dIsGas')) {
+    $('dIsGas').addEventListener('change', e => {
+      if (!draft) return;
+      draft.isGas = e.target.checked;
+      renderDraft();
+    });
+  }
+
   $('dAdd').addEventListener('click', () => {
     if (!draft) return;
     const v = $('dCode').value;
@@ -672,8 +841,11 @@
     const { cls } = classify(draft.codes);
     list.push({
       name: draft.name.trim(),
+      cas: (draft.cas || '').trim(),
       codes: draft.codes.slice(),
-      cls
+      cls,
+      corrosiveType: draft.corrosiveType || '',
+      isGas: Boolean(draft.isGas)
     });
     persist();
     draft = null;
@@ -699,21 +871,109 @@
     }
   });
 
-  $('csvBtn').addEventListener('click', () => {
-    const q = v => '"' + String(v).replace(/"/g, '""') + '"';
-    const rows = [['Chemical Name / Identifier', 'Hazards (semicolon-separated)']]
-      .concat(list.map(x => [x.name, x.codes.join('; ')]));
-    const data = rows.map(r => r.map(q).join(',')).join('\r\n');
-    const blob = new Blob([data], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'chemicals.csv';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setMsg($('listMsg'), 'CSV downloaded.');
+  async function renderCccMatrix() {
+    if (!window.CCCMatrix) return;
+    cccData = await window.CCCMatrix.loadMatrixData();
+    const grid = window.CCCMatrix.buildCompatibilityGrid(list, cccData);
+    const card = $('matrixCard');
+    const warn = $('matrixWarn');
+    const promptBox = $('matrixCorrosivePrompt');
+    const output = $('matrixOutput');
+    card.classList.remove('hidden');
+    output.classList.add('hidden');
+    promptBox.classList.add('hidden');
+    promptBox.replaceChildren();
+
+    const warnMsgs = [];
+    if (grid.unmappable && grid.unmappable.length) {
+      warnMsgs.push('Excluded (no mappable hazard class): ' + grid.unmappable.map(u => u.item.name).join(', ') + '.');
+    }
+    if (grid.error) {
+      warnMsgs.push(grid.error);
+      setMsg(warn, warnMsgs.join(' '), true);
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+
+    if (grid.needsCorrosiveInput) {
+      warnMsgs.push('Select Acid (8.2) or Alkaline (8.1) for the corrosive chemical(s) below to complete the matrix:');
+      setMsg(warn, warnMsgs.join(' '), false);
+      promptBox.classList.remove('hidden');
+      for (const entry of grid.unresolvedCorrosives) {
+        const sel = el('select', {
+          on: {
+            change: e => {
+              entry.item.corrosiveType = e.target.value;
+              persist();
+              renderList();
+              renderCccMatrix();
+            }
+          }
+        },
+        el('option', { value: '' }, 'Choose Acid / Alkaline…'),
+        el('option', { value: 'acid' }, 'Acid (Class 8.2)'),
+        el('option', { value: 'alkaline' }, 'Alkaline (Class 8.1)'));
+        promptBox.append(el('div', { class: 'ccc-prompt-row' },
+          el('strong', {}, entry.item.name),
+          sel
+        ));
+      }
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+
+    setMsg(warn, warnMsgs.join(' '), false);
+    lastGridResult = grid;
+
+    // Legend
+    $('matrixLegend').replaceChildren(...['N', 'S', 'K', 'I'].map(code => {
+      const info = grid.legend[code];
+      return el('span', { class: 'ccc-' + code }, `${info.short}: ${info.label}`);
+    }));
+
+    // Table
+    const table = $('matrixTable');
+    const thead = el('thead', {},
+      el('tr', {},
+        el('th', {}, 'Chemical (Class)'),
+        ...grid.mappable.map(m => el('th', {}, `${m.item.name} (${m.res.effectiveClass})`))
+      )
+    );
+    const tbody = el('tbody', {},
+      ...grid.mappable.map((m, i) =>
+        el('tr', {},
+          el('th', { class: 'row-hdr' }, `${m.item.name} (${m.res.effectiveClass})`),
+          ...grid.rows[i].map(code => el('td', { class: 'ccc-' + code }, grid.legend[code].short))
+        )
+      )
+    );
+    table.replaceChildren(thead, tbody);
+    output.classList.remove('hidden');
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  $('matrixBtn').addEventListener('click', () => {
+    renderCccMatrix().catch(err => {
+      setMsg($('listMsg'), err.message || 'Could not generate CCC matrix.', true);
+    });
+  });
+
+  $('matrixPngBtn').addEventListener('click', () => {
+    if (!lastGridResult || !cccData) return;
+    window.CCCMatrix.exportMatrixPng(lastGridResult, cccData)
+      .then(() => setMsg($('listMsg'), 'PNG downloaded.'))
+      .catch(err => setMsg($('listMsg'), err.message || 'PNG export failed.', true));
+  });
+
+  $('matrixPdfBtn').addEventListener('click', () => {
+    if (!lastGridResult) return;
+    window.CCCMatrix.exportMatrixPdf();
+  });
+
+  $('matrixXlsxBtn').addEventListener('click', () => {
+    if (!lastGridResult) return;
+    window.CCCMatrix.exportMatrixXlsx(lastGridResult);
+    setMsg($('listMsg'), 'Excel (.xlsx) downloaded.');
   });
 
   $('clearBtn').addEventListener('click', () => {
@@ -722,6 +982,7 @@
       list = [];
       persist();
       renderList();
+      if ($('matrixCard')) $('matrixCard').classList.add('hidden');
       setMsg($('listMsg'), 'List cleared.');
     }
   });
@@ -733,5 +994,12 @@
   }
 
   loadHazardData().catch(() => {});
+  if (window.CCCMatrix) {
+    window.CCCMatrix.loadMatrixData().then(d => {
+      cccData = d;
+      renderList();
+      if (draft) renderDraft();
+    }).catch(() => {});
+  }
   renderList();
 })();
