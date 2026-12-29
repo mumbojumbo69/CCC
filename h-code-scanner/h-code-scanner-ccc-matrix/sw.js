@@ -1,4 +1,4 @@
-const CACHE_NAME = 'h-code-scanner-v5';
+const CACHE_NAME = 'h-code-scanner-v6';
 
 const ASSETS = [
   './',

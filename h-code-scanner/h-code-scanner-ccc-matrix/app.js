@@ -81,6 +81,15 @@
     return hazardData.classes.findIndex(c => normalizeClassKey(c) === norm);
   }
 
+  function lookupCccAlias(token) {
+    if (!window.CCCMatrix || !cccData) return null;
+    const compact = String(token || '').replace(/\s+/g, '').trim();
+    if (cccData.matrixChart && cccData.matrixChart.matrix && cccData.matrixChart.matrix[compact]) {
+      return compact;
+    }
+    return window.CCCMatrix.lookupClassAlias ? window.CCCMatrix.lookupClassAlias(token, cccData) : null;
+  }
+
   function canonicalizeToken(raw) {
     const trimmed = String(raw || '').trim();
     if (!trimmed) return '';
@@ -92,6 +101,8 @@
     }
     const clsIdx = findClassIndex(trimmed);
     if (clsIdx >= 0) return hazardData.classes[clsIdx];
+    const cccAlias = lookupCccAlias(trimmed);
+    if (cccAlias) return trimmed;
     return trimmed;
   }
 
@@ -106,9 +117,13 @@
       } else {
         const clsIdx = findClassIndex(c);
         if (clsIdx >= 0) idx = clsIdx;
+        else if (lookupCccAlias(c)) idx = null; // recognized by CCCMatrix
+        else {
+          unknown.push(c);
+          continue;
+        }
       }
-      if (idx === null) unknown.push(c);
-      else if (best === null || idx < best) best = idx;
+      if (idx !== null && (best === null || idx < best)) best = idx;
     }
     return { cls: best === null ? '' : hazardData.classes[best], unknown };
   }
@@ -943,7 +958,11 @@
       ...grid.mappable.map((m, i) =>
         el('tr', {},
           el('th', { class: 'row-hdr' }, `${m.item.name} (${m.res.effectiveClass})`),
-          ...grid.rows[i].map(code => el('td', { class: 'ccc-' + code }, grid.legend[code].short))
+          ...grid.rows[i].map(code =>
+            code === 'D'
+              ? el('td', { class: 'ccc-diag' }, '')
+              : el('td', { class: 'ccc-' + code }, grid.legend[code].short)
+          )
         )
       )
     );

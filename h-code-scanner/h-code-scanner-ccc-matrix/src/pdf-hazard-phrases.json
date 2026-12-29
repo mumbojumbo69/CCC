@@ -124,7 +124,8 @@
       "group": "Physical Hazards",
       "statement": "Explosion risk when heated",
       "aliases": [
-        "Heating may cause an explosion"
+        "Heating may cause an explosion",
+        "heating may"
       ]
     },
     {
@@ -132,7 +133,8 @@
       "group": "Physical Hazards",
       "statement": "Fire or explosion risk when heated",
       "aliases": [
-        "Heating may cause fire or explosion"
+        "Heating may cause fire or explosion",
+        "heating may"
       ]
     },
     {
@@ -140,7 +142,8 @@
       "group": "Physical Hazards",
       "statement": "Fire risk when heated",
       "aliases": [
-        "Heating may cause a fire"
+        "Heating may cause a fire",
+        "heating may"
       ]
     },
     {
@@ -194,7 +197,9 @@
       "statement": "Oxidizer capable of causing or intensifying a fire",
       "aliases": [
         "May cause or intensify fire",
-        "oxidizer"
+        "oxidizer",
+        "organic peroxide",
+        "organic peroxides"
       ]
     },
     {
@@ -203,7 +208,9 @@
       "statement": "Strong oxidizer capable of causing a fire or explosion",
       "aliases": [
         "May cause fire or explosion",
-        "strong oxidizer"
+        "strong oxidizer",
+        "organic peroxide",
+        "organic peroxides"
       ]
     },
     {
@@ -212,7 +219,9 @@
       "statement": "Oxidizer capable of intensifying a fire",
       "aliases": [
         "May intensify fire",
-        "oxidizer"
+        "oxidizer",
+        "organic peroxide",
+        "organic peroxides"
       ]
     },
     {

@@ -29,6 +29,28 @@
     return String(raw || '').replace(/\s+/g, '').trim();
   }
 
+  function normalizeAliasKey(raw) {
+    return String(raw || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[\u2013\u2014]/g, '-')
+      .replace(/\s+/g, ' ');
+  }
+
+  function lookupClassAlias(rawToken, data) {
+    const aliases = (data && data.hcodeClasses && data.hcodeClasses.classAliases) || {};
+    const norm = normalizeAliasKey(rawToken);
+    if (!norm) return null;
+    if (aliases[norm]) return aliases[norm];
+    // Substring match for phrases like "heating may cause a fire" or "self-heating substance"
+    for (const [alias, cls] of Object.entries(aliases)) {
+      if (alias.includes(' ') || alias.includes('-')) {
+        if (norm.includes(alias)) return cls;
+      }
+    }
+    return null;
+  }
+
   function lookupHCodeEntry(rawCode, hcodeMap) {
     const compact = normalizeHCodeKey(rawCode);
     if (!compact) return null;
@@ -89,13 +111,15 @@
     for (const rawCode of codes) {
       const hit = lookupHCodeEntry(rawCode, hcodeMap);
       if (!hit) {
-        // Also allow direct 13-class codes if entered manually
+        // Also allow direct 13-class codes or unambiguous class aliases if entered manually
         const direct = normalizeHCodeKey(rawCode);
-        if (matrix[direct]) {
-          const fam = data.hcodeClasses.families.find(f => f.classes.includes(direct));
+        const aliasCls = !matrix[direct] ? lookupClassAlias(rawCode, data) : null;
+        const resolvedDirect = matrix[direct] ? direct : (aliasCls && matrix[aliasCls] ? aliasCls : '');
+        if (resolvedDirect) {
+          const fam = data.hcodeClasses.families.find(f => f.classes.includes(resolvedDirect));
           candidates.push({
-            code: direct,
-            cls: direct,
+            code: String(rawCode || '').trim(),
+            cls: resolvedDirect,
             family: fam ? fam.priority : 99
           });
         } else {
@@ -254,7 +278,7 @@
 
     const rows = mappable.map((rowEntry, i) =>
       mappable.map((colEntry, j) => {
-        if (i === j) return 'N';
+        if (i === j) return 'D';
         const cA = rowEntry.res.effectiveClass;
         const cB = colEntry.res.effectiveClass;
         return (matrix[cA] && matrix[cA][cB]) || 'K';
@@ -381,6 +405,13 @@
       for (let j = 0; j < n; j++) {
         const x = startX + labelColW + j * cellW;
         const code = rows[i][j];
+        if (code === 'D') {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(x, y, cellW, cellH);
+          ctx.strokeStyle = '#d9dde5';
+          ctx.strokeRect(x, y, cellW, cellH);
+          continue;
+        }
         const info = legend[code];
         ctx.fillStyle = info.bg;
         ctx.fillRect(x, y, cellW, cellH);
@@ -504,7 +535,7 @@
 
   function buildMatrixXlsxBlob(gridResult) {
     const { mappable, rows, legend } = gridResult;
-    const styleByCode = { N: 2, S: 3, K: 4, I: 5 };
+    const styleByCode = { N: 2, S: 3, K: 4, I: 5, D: 7 };
 
     // Sheet 1: CCC_Matrix
     const sheet1Rows = [];
@@ -519,7 +550,8 @@
       const cells = [cellXml(0, rNum, `${m.item.name} (${m.res.effectiveClass})`, 6)];
       mappable.forEach((_, j) => {
         const code = rows[i][j];
-        cells.push(cellXml(j + 1, rNum, legend[code].short, styleByCode[code] || 0));
+        const label = code === 'D' ? '' : legend[code].short;
+        cells.push(cellXml(j + 1, rNum, label, styleByCode[code] || 0));
       });
       sheet1Rows.push(`<row r="${rNum}">${cells.join('')}</row>`);
     });
@@ -563,7 +595,7 @@
   <font><b/><sz val="11"/><color rgb="FFB3261E"/><name val="Calibri"/></font>
   <font><b/><sz val="11"/><color rgb="FF1D2330"/><name val="Calibri"/></font>
 </fonts>
-<fills count="8">
+<fills count="9">
   <fill><patternFill patternType="none"/></fill>
   <fill><patternFill patternType="gray125"/></fill>
   <fill><patternFill patternType="solid"><fgColor rgb="FF1F4E78"/></patternFill></fill>
@@ -572,6 +604,7 @@
   <fill><patternFill patternType="solid"><fgColor rgb="FFFFE7CC"/></patternFill></fill>
   <fill><patternFill patternType="solid"><fgColor rgb="FFFFD9D9"/></patternFill></fill>
   <fill><patternFill patternType="solid"><fgColor rgb="FFEEF2F7"/></patternFill></fill>
+  <fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/></patternFill></fill>
 </fills>
 <borders count="2">
   <border><left/><right/><top/><bottom/><diagonal/></border>
@@ -583,7 +616,7 @@
     <diagonal/></border>
 </borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="7">
+<cellXfs count="8">
   <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0"/>
   <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
   <xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center"/></xf>
@@ -591,6 +624,7 @@
   <xf numFmtId="0" fontId="4" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center"/></xf>
   <xf numFmtId="0" fontId="5" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center"/></xf>
   <xf numFmtId="0" fontId="6" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
+  <xf numFmtId="0" fontId="0" fillId="8" borderId="1" xfId="0" applyFill="1" applyBorder="1"><alignment horizontal="center"/></xf>
 </cellXfs>
 </styleSheet>`;
 
@@ -644,6 +678,8 @@
   window.CCCMatrix = {
     MAX_MATRIX_CHEMICALS,
     loadMatrixData,
+    normalizeAliasKey,
+    lookupClassAlias,
     resolveChemicalClass,
     detectCorrosiveType,
     extractCasNumber,

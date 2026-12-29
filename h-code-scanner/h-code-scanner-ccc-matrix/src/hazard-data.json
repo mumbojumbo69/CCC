@@ -88,18 +88,18 @@
     },
     "H240": {
       "code": "H240",
-      "classIndex": 1,
-      "className": "Organic Peroxide"
+      "classIndex": 3,
+      "className": "Flammable"
     },
     "H241": {
       "code": "H241",
-      "classIndex": 1,
-      "className": "Organic Peroxide"
+      "classIndex": 3,
+      "className": "Flammable"
     },
     "H242": {
       "code": "H242",
-      "classIndex": 1,
-      "className": "Organic Peroxide"
+      "classIndex": 3,
+      "className": "Flammable"
     },
     "H250": {
       "code": "H250",
@@ -128,18 +128,18 @@
     },
     "H270": {
       "code": "H270",
-      "classIndex": 4,
-      "className": "Oxidizing"
+      "classIndex": 1,
+      "className": "Organic Peroxide"
     },
     "H271": {
       "code": "H271",
-      "classIndex": 4,
-      "className": "Oxidizing"
+      "classIndex": 1,
+      "className": "Organic Peroxide"
     },
     "H272": {
       "code": "H272",
-      "classIndex": 4,
-      "className": "Oxidizing"
+      "classIndex": 1,
+      "className": "Organic Peroxide"
     },
     "H280": {
       "code": "H280",
